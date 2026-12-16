@@ -1,6 +1,6 @@
 # WSL dev setup (Ubuntu 26.04)
 
-Companion notes for `setup-wsl-dev.sh` and its Ansible playbook `setup-wsl-dev.yml`: what they install, whether each install follows the tool's official instructions, how each tool gets updated, and what you still do yourself.
+`setup-wsl-dev.sh` and its Ansible playbook `setup-wsl-dev.yml` bootstrap an Ubuntu 26.04 WSL dev environment, and `justfile` copies Gemini plugin skills into place for T3 Code.
 
 ## Usage
 
@@ -47,24 +47,24 @@ Unlike the bash steps, the playbook stops at the first failed task. Fix the caus
 
 ## Installed by the script
 
-- **Node:** the current LTS, via nvm, set as the default. Install other versions with `nvm install <version>`.
-- **Python:** the newest version, via uv. Add others with `uv python install 3.x`. Ansible gets its own uv-managed Python 3.14, the newest version ansible-core supports.
-- **Ansible's Python:** Ansible and the playbook's modules run on that uv-managed Python, never Ubuntu's `/usr/bin/python3`. The one exception is the `apt` module: it switches to `/usr/bin/python3`, because the `python3-apt` library it needs is only available as an Ubuntu package.
-- **Ansible collections:** the full `ansible` package includes the `hetzner.hcloud` collection. The script adds `requests` and `python-dateutil`, which that collection lists as its requirements.
+- nvm installs the current Node LTS and sets it as the default. Install other versions with `nvm install <version>`.
+- uv installs the newest Python. Add others with `uv python install 3.x`.
+- Ansible gets its own uv-managed Python 3.14, the newest version ansible-core supports, and runs its modules there, never on Ubuntu's `/usr/bin/python3`. The `apt` module is the one exception: it switches to `/usr/bin/python3` because `python3-apt` is only available as an Ubuntu package.
+- The full `ansible` package includes the `hetzner.hcloud` collection, and the script adds `requests` and `python-dateutil`, which that collection requires.
 
 ## You install these yourself
 
-- **Java:** `sdk list java`, then `sdk install java <identifier>`.
-- **Maven:** `sdk install maven`, or `sudo apt install maven` if you want it updated by apt.
-- **Spring Boot CLI (optional):** `sdk install springboot`. Projects don't need it: Maven downloads Spring for each project, and [start.spring.io](https://start.spring.io) generates new projects.
-- **TypeScript per project:** `pnpm add -D typescript`, so builds don't depend on whatever global version is installed.
+- Java: `sdk list java`, then `sdk install java <identifier>`.
+- Maven: `sdk install maven`, or `sudo apt install maven` if you want it updated by apt.
+- Spring Boot CLI (optional): `sdk install springboot`. Projects don't need it: Maven downloads Spring for each project, and [start.spring.io](https://start.spring.io) generates new projects.
+- TypeScript per project: `pnpm add -D typescript`, so builds don't depend on whatever global version is installed.
 
 ## One-time setup the script doesn't do
 
-- **Connect hcloud to your Hetzner project:** run `hcloud context create <name>` and paste an API token.
-- **Connect the AWS CLI to your account:** run `aws configure sso` if your account uses IAM Identity Center, otherwise `aws configure` and paste an access key.
-- **Create an SSH key inside WSL:** `ssh-keygen -t ed25519`. Don't link to your Windows `.ssh` folder; files on `/mnt/c` show up with loose permissions, and SSH refuses those keys.
-- **Docker:** not included. Install it separately if you want local containers.
+- Connect hcloud to your Hetzner project by running `hcloud context create <name>` and pasting an API token.
+- Connect the AWS CLI to your account with `aws configure sso` if you use IAM Identity Center, or `aws configure` and paste an access key.
+- Create an SSH key inside WSL with `ssh-keygen -t ed25519`. Don't link to your Windows `.ssh` folder; files on `/mnt/c` show up with loose permissions, and SSH refuses those keys.
+- Docker isn't included. Install it separately if you want local containers.
 
 ## Agent skills
 
@@ -114,6 +114,37 @@ agy plugin install https://github.com/emilkowalski/skills
 
 agy converts the Claude Code plugins as it installs them. To update, rerun the same commands. Both Matt's and Emil's plugins have a skill named `prototype`, so in agy, say which plugin's you mean.
 
+### Syncing Gemini plugin skills (T3 Code)
+
+T3 Code's Antigravity provider only loads `~/.gemini/config/skills`, and Antigravity blocks reading symlinked files that resolve into `~/.gemini/config/plugins`. Copying plugin skill folders into `~/.gemini/config/skills` works around both.
+
+Run `justfile` to copy every plugin skill while leaving the plugin git repositories untouched:
+
+```bash
+just sync-gemini-skills   # copy plugin skills and verify frontmatter
+just check-gemini-skills  # read-only check for missing files or name conflicts
+```
+
+The recipe looks for skills in each plugin's `.gemini/skills` folder (such as `impeccable`), its `plugin.json` or `.antigravity-plugin/plugin.json` manifest, its `skills/` folder or the plugin root (`humanizer`), skipping `.git` directories. Because both `emil` and `mattpocock-skills` ship a `prototype` skill, it copies `emil`'s version to `emil-prototype` and updates its frontmatter `name`. It records synced folder names in `~/.gemini/config/.synced-plugin-skills.json`, so reruns prune removed plugin skills without touching non-plugin skills like `find-skills`. Rerun it after installing or updating plugins.
+
+To copy individual skills by hand:
+
+```bash
+# Standard plugin skill (e.g. emil, interfaces, ponytail)
+cp -r ~/.gemini/config/plugins/<plugin>/skills/<skill> ~/.gemini/config/skills/<skill>
+
+# Root-level skill (humanizer, excluding .git) or nested build (impeccable, mattpocock-skills)
+cp -r ~/.gemini/config/plugins/humanizer ~/.gemini/config/skills/humanizer && rm -rf ~/.gemini/config/skills/humanizer/.git
+cp -r ~/.gemini/config/plugins/impeccable/.gemini/skills/impeccable ~/.gemini/config/skills/impeccable
+cp -r ~/.gemini/config/plugins/mattpocock-skills/skills/engineering/<skill> ~/.gemini/config/skills/<skill>
+
+# Resolve a skill name conflict by copying and renaming its frontmatter name
+cp -r ~/.gemini/config/plugins/emil/skills/prototype ~/.gemini/config/skills/emil-prototype
+sed -i 's/^name: prototype$/name: emil-prototype/' ~/.gemini/config/skills/emil-prototype/SKILL.md
+```
+
+Start a new T3 Code session afterwards so T3 Code picks up the copied skills.
+
 ### Frontend workflow
 
 Build a UI in three stages, and start each one by naming its skill, since these companions' triggers overlap:
@@ -124,20 +155,20 @@ Build a UI in three stages, and start each one by naming its skill, since these 
 
 ## Good to know
 
-- **Ubuntu packages keep the same version.** ripgrep and .NET get security and bug fixes through `apt upgrade`, but stay on the same major/minor version for as long as you're on 26.04. Terraform is different: HashiCorp's repo ships every new release.
-- **.NET 11.** Microsoft's support table for 26.04 lists only .NET 10 in Ubuntu's built-in feed. When .NET 11 comes out, check that page for how to get it on 26.04. Don't mix .NET packages from Ubuntu's and Microsoft's feeds.
-- **.NET global tools.** Ubuntu's .NET package adds `~/.dotnet/tools` to your PATH, so `dotnet tool install -g` works without extra setup.
-- **nvm globals.** Global npm packages are tied to each Node version, so switching versions with nvm hides them. pnpm and the global TypeScript aren't affected because pnpm is installed separately from Node.
-- **hcloud, the AWS CLI and SOPS** are the only tools that need the playbook to update. None has an apt repo or a self-update command, so rerunning the playbook downloads the latest release. Hetzner documents x86_64 only, so on aarch64 the playbook skips hcloud; AWS and SOPS work on both.
-- **SOPS verification.** The playbook checks the binary's SHA-256 against the release's `checksums.txt`. It skips the release notes' optional cosign check of that file's signature, since cosign isn't installed.
-- **AWS CLI location.** It installs to `/usr/local/aws-cli`, with `aws` and `aws_completer` linked into `/usr/local/bin`. Each update keeps the previous version's folder under `/usr/local/aws-cli/v2`; old ones can be deleted.
-- **SDKMAN's lines in `.bashrc`** must stay at the end of the file. The script runs the SDKMAN step last for that reason. If other lines end up after them, move SDKMAN's three lines (the comment, `export SDKMAN_DIR`, and the `source` line) back to the bottom.
-- **Keep projects in `~`, not `/mnt/c`.** Builds are much slower across the Windows boundary, and Ansible ignores an `ansible.cfg` in a world-writable folder, which every `/mnt/c` folder is.
-- **Windows tools on your PATH.** WSL adds your Windows PATH to the end of yours. If Node, Java or .NET is also installed on Windows, check with `which <tool>` that you get the Linux version. The script's version summary warns when a tool resolves to `/mnt/c/...`.
+- ripgrep and .NET get security and bug fixes through `apt upgrade`, but stay on the same major/minor version for as long as you're on 26.04. Terraform is different: HashiCorp's repo ships every new release.
+- Microsoft's support table for 26.04 lists only .NET 10 in Ubuntu's built-in feed. When .NET 11 comes out, check that page for how to get it on 26.04, and don't mix .NET packages from Ubuntu's and Microsoft's feeds.
+- Ubuntu's .NET package adds `~/.dotnet/tools` to your PATH, so `dotnet tool install -g` works without extra setup.
+- nvm installs global npm packages per Node version, so switching versions hides them. pnpm and the global TypeScript aren't affected because pnpm is installed separately from Node.
+- hcloud, the AWS CLI and SOPS are the only tools that need the playbook to update. None has an apt repo or a self-update command, so rerunning the playbook downloads the latest release. Hetzner documents x86_64 only, so on aarch64 the playbook skips hcloud; AWS and SOPS work on both.
+- The playbook checks the SOPS binary's SHA-256 against the release's `checksums.txt`, and skips the optional cosign check of that file's signature since cosign isn't installed.
+- The AWS CLI installs to `/usr/local/aws-cli`, with `aws` and `aws_completer` linked into `/usr/local/bin`. Each update keeps the previous version's folder under `/usr/local/aws-cli/v2`, and you can delete old ones.
+- SDKMAN's lines in `.bashrc` must stay at the end of the file, which is why the script runs the SDKMAN step last. If other lines end up after them, move SDKMAN's three lines (the comment, `export SDKMAN_DIR`, and the `source` line) back to the bottom.
+- Keep projects in `~`, not `/mnt/c`. Builds are much slower across the Windows boundary, and Ansible ignores an `ansible.cfg` in a world-writable folder, which every `/mnt/c` folder is.
+- WSL adds your Windows PATH to the end of yours. If Node, Java or .NET is also installed on Windows, check with `which <tool>` that you get the Linux version. The script's version summary warns when a tool resolves to `/mnt/c/...`.
 
 ## What the script adds beyond official instructions
 
-These parts are the script's and playbook's own and don't change how any tool is installed:
+A few conveniences in the script and playbook don't change how any tool is installed:
 
 - the step runner, failure summary and end-of-run version check
 - cleanup of `just` installs made by earlier versions of the script
