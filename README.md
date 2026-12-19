@@ -68,7 +68,7 @@ Unlike the bash steps, the playbook stops at the first failed task. Fix the caus
 
 ## Agent skills
 
-The script doesn't install these. They're plugins for Claude Code and Antigravity (`agy`), installed once per machine at user scope. First install [CannyBoiz/skills](https://github.com/CannyBoiz/skills), my own skills, using the commands in its README. Then add these open-source companion skills. They aren't shipped inside `cannyboiz`: each one installs and updates from its own repo.
+The setup script doesn't install skills. Follow the section for your tool to install [CannyBoiz/skills](https://github.com/CannyBoiz/skills) and these open-source companions. Each companion installs and updates from its own repo.
 
 - [mattpocock/skills](https://github.com/mattpocock/skills): grilling, specs, tickets, `/implement`, `tdd`, code review. **`cannyboiz-eval-first` needs it.**
 - [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail): the smallest change that fully solves the task.
@@ -79,9 +79,40 @@ The script doesn't install these. They're plugins for Claude Code and Antigravit
 
 Where a companion and a `cannyboiz` skill disagree, `cannyboiz` wins: it sets the conventions, and companions set the workflow.
 
-Every companion installs as a plugin on both tools, so none needs `npx`, even where its README leads with it.
+### Codex
+
+Opening the skills checkout as a trusted project enables `cannyboiz` there. To make its four skills available in **every repo** on this machine, register the checkout and install the plugin. Adjust the path if you cloned it elsewhere. Skip this block for repo-only use.
+
+```bash
+codex plugin marketplace add ~/swe-repos/urixel-skills-lab
+codex plugin add cannyboiz@cannyboiz
+```
+
+Install the companions once per machine. If you already installed Matt Pocock's skills with `npx skills`, skip the two `mattpocock` commands to avoid duplicates. Impeccable's installer supplies the Codex build and `--no-hooks` skips its optional design hook.
+
+```bash
+codex plugin marketplace add mattpocock/skills
+codex plugin marketplace add DietrichGebert/ponytail
+codex plugin marketplace add blader/humanizer
+codex plugin marketplace add jakubkrehel/skills
+codex plugin marketplace add emilkowalski/skills
+
+codex plugin add mattpocock-skills@mattpocock
+codex plugin add ponytail@ponytail
+codex plugin add humanizer@humanizer
+codex plugin add interfaces@interfaces
+codex plugin add emil@emilkowalski
+
+npx impeccable install --providers=codex --scope=global --no-hooks
+```
+
+Start a new Codex session and check `/skills`. Use `$mattpocock-skills:prototype` or `$emil:prototype` to choose between the two prototypes. Review Ponytail's hooks in `/hooks` before enabling them.
+
+To update, run `codex plugin marketplace upgrade` for the Git marketplaces and `npx impeccable update` for Impeccable. For a local `cannyboiz` install, pull the skills checkout and rerun `codex plugin add cannyboiz@cannyboiz`. Start a new session afterwards.
 
 ### Claude Code
+
+First install `cannyboiz` using its [Claude Code instructions](https://github.com/CannyBoiz/skills#claude-code), then add the companions.
 
 ```bash
 claude plugin marketplace add mattpocock/skills
@@ -102,6 +133,8 @@ claude plugin install emil@emilkowalski
 To update, run `claude plugin marketplace update`, then `claude plugin update` with each plugin's id from the list above. Restart Claude Code to apply.
 
 ### Antigravity (`agy`)
+
+First install `cannyboiz` using its [Antigravity instructions](https://github.com/CannyBoiz/skills#antigravity-agy), then add the companions.
 
 ```bash
 agy plugin install https://github.com/mattpocock/skills
