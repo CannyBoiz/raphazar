@@ -68,7 +68,7 @@ Unlike the bash steps, the playbook stops at the first failed task. Fix the caus
 
 ## Agent skills
 
-The setup script doesn't install skills. Follow the section for your tool to install [CannyBoiz/skills](https://github.com/CannyBoiz/skills) and these open-source companions. Each companion installs and updates from its own repo.
+The setup script doesn't install skills. Follow the section for your tool to install [CannyBoiz/urixel](https://github.com/CannyBoiz/urixel) and these open-source companions. Each companion installs and updates from its own repo.
 
 - [mattpocock/skills](https://github.com/mattpocock/skills): grilling, specs, tickets, `/implement`, `tdd`, code review. **`cannyboiz-eval-first` needs it.**
 - [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail): the smallest change that fully solves the task.
@@ -77,15 +77,15 @@ The setup script doesn't install skills. Follow the section for your tool to ins
 - [jakubkrehel/skills](https://github.com/jakubkrehel/skills): reviews and refines interfaces (the `better-*` skills).
 - [emilkowalski/skills](https://github.com/emilkowalski/skills): animation and motion.
 
-Where a companion and a `cannyboiz` skill disagree, `cannyboiz` wins: it sets the conventions, and companions set the workflow.
+Urixel sets the conventions and companions set the workflow. When they disagree, follow Urixel's `cannyboiz-*` skills.
 
 ### Codex
 
-Opening the skills checkout as a trusted project enables `cannyboiz` there. To make its four skills available in **every repo** on this machine, register the checkout and install the plugin. Adjust the path if you cloned it elsewhere. Skip this block for repo-only use.
+Opening the skills checkout as a trusted project enables `urixel` there. To make its four skills available in **every repo** on this machine, register the checkout and install the plugin. Adjust the path if you cloned it elsewhere. Skip this block for repo-only use.
 
 ```bash
 codex plugin marketplace add ~/swe-repos/urixel-skills-lab
-codex plugin add cannyboiz@cannyboiz
+codex plugin add urixel@urixel
 ```
 
 Install the companions once per machine. If you already installed Matt Pocock's skills with `npx skills`, skip the two `mattpocock` commands to avoid duplicates. Impeccable's installer supplies the Codex build and `--no-hooks` skips its optional design hook.
@@ -106,13 +106,13 @@ codex plugin add emil@emilkowalski
 npx impeccable install --providers=codex --scope=global --no-hooks
 ```
 
-Start a new Codex session and check `/skills`. Use `$mattpocock-skills:prototype` or `$emil:prototype` to choose between the two prototypes. Review Ponytail's hooks in `/hooks` before enabling them.
+Start a new Codex session and check `/skills`. Matt's prototype is `$mattpocock-skills:prototype` with the plugin or `$prototype` with `npx skills`. Emil's is `$emil:prototype`. Review Ponytail's hooks in `/hooks` before enabling them.
 
-To update, run `codex plugin marketplace upgrade` for the Git marketplaces and `npx impeccable update` for Impeccable. For a local `cannyboiz` install, pull the skills checkout and rerun `codex plugin add cannyboiz@cannyboiz`. Start a new session afterwards.
+To update, run `codex plugin marketplace upgrade` for the Git marketplaces and `npx impeccable update` for Impeccable. For a local `urixel` install, pull the skills checkout and rerun `codex plugin add urixel@urixel`. Start a new session afterwards.
 
 ### Claude Code
 
-First install `cannyboiz` using its [Claude Code instructions](https://github.com/CannyBoiz/skills#claude-code), then add the companions.
+First install `urixel` using its [Claude Code instructions](https://github.com/CannyBoiz/urixel#claude-code), then add the companions.
 
 ```bash
 claude plugin marketplace add mattpocock/skills
@@ -134,7 +134,7 @@ To update, run `claude plugin marketplace update`, then `claude plugin update` w
 
 ### Antigravity (`agy`)
 
-First install `cannyboiz` using its [Antigravity instructions](https://github.com/CannyBoiz/skills#antigravity-agy), then add the companions.
+First install `urixel` using its [Antigravity instructions](https://github.com/CannyBoiz/urixel#antigravity-agy), then add the companions.
 
 ```bash
 agy plugin install https://github.com/mattpocock/skills
